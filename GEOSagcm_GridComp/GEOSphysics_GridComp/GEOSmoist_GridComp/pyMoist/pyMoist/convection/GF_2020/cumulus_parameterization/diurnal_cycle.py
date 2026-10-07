@@ -5,9 +5,18 @@ from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ, Int, IntFieldIJ
 
 import pyMoist.constants as constants
 from pyMoist.convection.GF_2020.config import GF2020Config
-from pyMoist.convection.GF_2020.cumulus_parameterization.config import GF2020CumulusParameterizationConfig
-from pyMoist.convection.GF_2020.cumulus_parameterization.field_types import IntFieldIJ_Plume
-from pyMoist.convection.GF_2020.cumulus_parameterization.plume_dependent_constants import GF2020PlumeDependentConstants
+from pyMoist.convection.GF_2020.cumulus_parameterization.config import (
+    DeepSpecificConstants,
+    GF2020CumulusParameterizationConfig,
+    MidSpecificConstants,
+    ShallowSpecificConstants,
+)
+from pyMoist.convection.GF_2020.cumulus_parameterization.field_types import (
+    IntFieldIJ_Plume,
+)
+from pyMoist.convection.GF_2020.cumulus_parameterization.plume_dependent_constants import (
+    GF2020PlumeDependentConstants,
+)
 from pyMoist.shared.atmos_recipes import sigma
 
 
@@ -55,24 +64,49 @@ def set_time_scales(
         if error_code[0, 0][plume] == 0:
             if SGS_W_TIMESCALE == 0:
                 # time-scale cape removal from Bechtold et al. 2008
-                dz = geopotential_height_cloud_levels_forced.at(K=cloud_top_level[0, 0][plume]) - geopotential_height_cloud_levels_forced.at(
+                dz = geopotential_height_cloud_levels_forced.at(
+                    K=cloud_top_level[0, 0][plume]
+                ) - geopotential_height_cloud_levels_forced.at(
                     K=updraft_lfc_level[0, 0][plume]
                 )
             else:
                 # time-scale cape removal from Bechtold et al. 2008
-                dz = geopotential_height_cloud_levels_forced.at(K=cloud_top_level[0, 0][plume]) - geopotential_height_cloud_levels_forced.at(
+                dz = geopotential_height_cloud_levels_forced.at(
+                    K=cloud_top_level[0, 0][plume]
+                ) - geopotential_height_cloud_levels_forced.at(
                     K=updraft_lfc_level[0, 0][plume]
                 )
-                cape_removal_time_scale = 3600.0 * (sigma(grid_length)) + 10800.0 * (1.0 - sigma(grid_length)) + (dz / vertical_velocity_2d)
+                cape_removal_time_scale = (
+                    3600.0 * (sigma(grid_length))
+                    + 10800.0 * (1.0 - sigma(grid_length))
+                    + (dz / vertical_velocity_2d)
+                )
                 cape_removal_time_scale = max(DT_MOIST, cape_removal_time_scale)
 
             if ocean_fraction > 0.99:  # over water
-                umean = 2.0 + sqrt(0.5 * (u**2 + v**2 + u.at(K=updraft_lfc_level[0, 0][plume]) ** 2 + v.at(K=updraft_lfc_level[0, 0][plume]) ** 2))
-                pbl_time_scale = (geopotential_height_cloud_levels_forced.at(K=updraft_lfc_level[0, 0][plume]) - topography_height_no_negative) / umean
+                umean = 2.0 + sqrt(
+                    0.5
+                    * (
+                        u**2
+                        + v**2
+                        + u.at(K=updraft_lfc_level[0, 0][plume]) ** 2
+                        + v.at(K=updraft_lfc_level[0, 0][plume]) ** 2
+                    )
+                )
+                pbl_time_scale = (
+                    geopotential_height_cloud_levels_forced.at(
+                        K=updraft_lfc_level[0, 0][plume]
+                    )
+                    - topography_height_no_negative
+                ) / umean
             else:  # over land
                 pbl_time_scale = (
-                    geopotential_height_cloud_levels_forced.at(K=cloud_top_level[0, 0][plume])
-                    - geopotential_height_cloud_levels_forced.at(K=updraft_lfc_level[0, 0][plume])
+                    geopotential_height_cloud_levels_forced.at(
+                        K=cloud_top_level[0, 0][plume]
+                    )
+                    - geopotential_height_cloud_levels_forced.at(
+                        K=updraft_lfc_level[0, 0][plume]
+                    )
                 ) / 3.0  # 3.0 m/s is estimated wmean
 
     with computation(FORWARD), interval(0, 1):
@@ -116,10 +150,22 @@ def cloud_workfunction_1_pbl(
 
     with computation(FORWARD), interval(0, -1):
         if error_code[0, 0][plume] == 0 and K <= pbl_level:
-            dz = (geopotential_height_cloud_levels_forced[0, 0, 1] - geopotential_height_cloud_levels_forced) * constants.MAPL_GRAV
-            da = dz * (t_new * (1.0 + 0.608 * vapor_forced) - t_old * (1.0 + 0.608 * vapor_old)) / DT_MOIST
+            dz = (
+                geopotential_height_cloud_levels_forced[0, 0, 1]
+                - geopotential_height_cloud_levels_forced
+            ) * constants.MAPL_GRAV
+            da = (
+                dz
+                * (
+                    t_new * (1.0 + 0.608 * vapor_forced)
+                    - t_old * (1.0 + 0.608 * vapor_old)
+                )
+                / DT_MOIST
+            )
 
-            cloud_work_function_1_pbl = cloud_work_function_1_pbl + da  # Units : J K / (kg seg)
+            cloud_work_function_1_pbl = (
+                cloud_work_function_1_pbl + da
+            )  # Units : J K / (kg seg)
 
 
 def scale_cloud_workfunction_1_pbl(
@@ -140,7 +186,9 @@ def scale_cloud_workfunction_1_pbl(
     """
     with computation(FORWARD), interval(0, 1):
         if error_code[0, 0][plume] == 0:
-            cloud_work_function_1_pbl = cloud_work_function_1_pbl / T_STAR * pbl_time_scale
+            cloud_work_function_1_pbl = (
+                cloud_work_function_1_pbl / T_STAR * pbl_time_scale
+            )
 
 
 class DiurnalCycle(NDSLRuntime):
@@ -188,6 +236,11 @@ class DiurnalCycle(NDSLRuntime):
         self._tau_ecmwf: Local = quantity_factory.zeros([I_DIM, J_DIM], "n/a")
         self._tau_bl: Local = quantity_factory.zeros([I_DIM, J_DIM], "n/a")
 
+        self.shallow = ShallowSpecificConstants(cumulus_parameterization_config)
+        self.mid = MidSpecificConstants(cumulus_parameterization_config)
+        self.deep = DeepSpecificConstants(cumulus_parameterization_config)
+        self.diurnal_cycle = cumulus_parameterization_config.DIURNAL_CYCLE
+
     def __call__(
         self,
         error_code: Quantity,
@@ -212,8 +265,17 @@ class DiurnalCycle(NDSLRuntime):
         pbl_time_scale_from_state: Quantity,
         cloud_work_function_1_pbl: Quantity,
         cloud_work_function_1_fa: Quantity,
-        plume_dependent_constants: GF2020PlumeDependentConstants,
+        plume_index: int,
     ):
+        if plume_index == 0:
+            constants_TAU_CAPE_REMOVAL = self.shallow.TAU_CAPE_REMOVAL
+            constants_T_STAR = self.shallow.T_STAR
+        elif plume_index == 1:
+            constants_TAU_CAPE_REMOVAL = self.mid.TAU_CAPE_REMOVAL
+            constants_T_STAR = self.mid.T_STAR
+        else:
+            constants_TAU_CAPE_REMOVAL = self.deep.TAU_CAPE_REMOVAL
+            constants_T_STAR = self.deep.T_STAR
         # Bechtold et al 2008 time-scale of cape removal
         self._set_time_scales(
             error_code=error_code,
@@ -230,12 +292,12 @@ class DiurnalCycle(NDSLRuntime):
             cape_removal_time_scale_from_state=cape_removal_time_scale_from_state,
             pbl_time_scale=pbl_time_scale,
             pbl_time_scale_from_state=pbl_time_scale_from_state,
-            TAU_CAPE_REMOVAL=plume_dependent_constants.TAU_CAPE_REMOVAL,
-            plume=plume_dependent_constants.PLUME_INDEX,
+            TAU_CAPE_REMOVAL=constants_TAU_CAPE_REMOVAL,
+            plume=plume_index,
         )
 
-        if (self.cumulus_parameterization_config.DIURNAL_CYCLE == 1 or self.cumulus_parameterization_config.DIURNAL_CYCLE == 6) or (
-            self.cumulus_parameterization_config.DIURNAL_CYCLE == 0 and plume_dependent_constants.PLUME_INDEX == 1  # mid plume
+        if (self.diurnal_cycle == 1 or self.diurnal_cycle == 6) or (
+            self.diurnal_cycle == 0 and plume_index == 1  # mid plume
         ):
             # calculate pcape from BL forcing only
             self._cloud_workfunction_1_pbl(
@@ -249,34 +311,37 @@ class DiurnalCycle(NDSLRuntime):
                 vapor_forced=vapor_forced,
                 cloud_work_function_1_pbl=cloud_work_function_1_pbl,
                 cloud_work_function_1_fa=cloud_work_function_1_fa,
-                plume=plume_dependent_constants.PLUME_INDEX,
+                plume=plume_index,
             )
 
-            if self.cumulus_parameterization_config.DIURNAL_CYCLE == 6:
-                raise NotImplementedError(
-                    "[NDSL] GF2020-->CumulusParameterization-->DiurnalCycle called with an unimplemented"
-                    "path. This should have been caught at initialization, but somehow you made it here."
-                    "Choose another option for DIURNAL_CYCLE or implement to continue."
-                )
+            # if self.cumulus_parameterization_config.DIURNAL_CYCLE == 6:
+            #     raise NotImplementedError(
+            #         "[NDSL] GF2020-->CumulusParameterization-->DiurnalCycle called with an unimplemented"
+            #         "path. This should have been caught at initialization, but somehow you made it here."
+            #         "Choose another option for DIURNAL_CYCLE or implement to continue."
+            #     )
 
             self._scale_cloud_workfunction_1_pbl(
                 error_code=error_code,
                 pbl_time_scale=pbl_time_scale,
                 cloud_work_function_1_pbl=cloud_work_function_1_pbl,
-                T_STAR=plume_dependent_constants.T_STAR,
-                plume=plume_dependent_constants.PLUME_INDEX,
+                T_STAR=constants_T_STAR,
+                plume=plume_index,
             )
 
-        elif self.cumulus_parameterization_config.DIURNAL_CYCLE == 4:
-            raise NotImplementedError(
-                "[NDSL] GF2020-->CumulusParameterization-->DiurnalCycle called with an unimplemented path."
-                "This should have been caught at initialization, but somehow you made it here."
-                "Choose another option or for DIURNAL_CYCLE implement to continue."
-            )
+        # elif self.cumulus_parameterization_config.DIURNAL_CYCLE == 4:
+        #     raise NotImplementedError(
+        #         "[NDSL] GF2020-->CumulusParameterization-->DiurnalCycle called with an unimplemented path."
+        #         "This should have been caught at initialization, but somehow you made it here."
+        #         "Choose another option or for DIURNAL_CYCLE implement to continue."
+        #     )
 
-        if self.cumulus_parameterization_config.DIURNAL_CYCLE == 5 or self.cumulus_parameterization_config.DIURNAL_CYCLE == 2:
-            raise NotImplementedError(
-                "[NDSL] GF2020-->CumulusParameterization-->DiurnalCycle called with an unimplemented path."
-                "This should have been caught at initialization, but somehow you made it here."
-                "Choose another option or for DIURNAL_CYCLE implement to continue."
-            )
+        # if (
+        #     self.cumulus_parameterization_config.DIURNAL_CYCLE == 5
+        #     or self.cumulus_parameterization_config.DIURNAL_CYCLE == 2
+        # ):
+        #     raise NotImplementedError(
+        #         "[NDSL] GF2020-->CumulusParameterization-->DiurnalCycle called with an unimplemented path."
+        #         "This should have been caught at initialization, but somehow you made it here."
+        #         "Choose another option or for DIURNAL_CYCLE implement to continue."
+        #     )
