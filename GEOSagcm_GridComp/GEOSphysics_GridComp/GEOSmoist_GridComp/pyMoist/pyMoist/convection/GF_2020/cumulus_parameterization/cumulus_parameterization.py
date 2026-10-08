@@ -1149,7 +1149,8 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     normalized_massflux_updraft_forced=state.output.normalized_massflux_updraft_forced,
                     normalized_massflux_updraft_modified=self.locals.normalized_massflux_updraft_modified,
                     random_number=self.locals.random_number,
-                    plume_dependent_constants=self.plume_dependent_constants,
+                    # plume_dependent_constants=self.plume_dependent_constants,
+                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
                 )
 
                 # calculate mass entrainment and detrainment
@@ -1557,7 +1558,8 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     t_cloud_levels_forced=self.locals.t_cloud_levels_forced,
                     cloud_workfunction_0=self.locals.cloud_workfunction_0,
                     cloud_workfunction_1=self.locals.cloud_workfunction_1,
-                    plume_dependent_constants=self.plume_dependent_constants,
+                    # plume_dependent_constants=self.plume_dependent_constants,
+                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
                 )
 
                 # calculate CIN for updrafts
@@ -1582,7 +1584,8 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     t_cloud_levels_forced=self.locals.t_cloud_levels_forced,
                     cin_0=self.locals.cin_0,
                     cin_1=self.locals.cin_1,
-                    plume_dependent_constants=self.plume_dependent_constants,
+                    # plume_dependent_constants=self.plume_dependent_constants,
+                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
                 )
 
                 # trigger function: KE+CIN < 0 --> no convection
@@ -1908,7 +1911,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     evaporate_in_downdraft_forced=state.output.evaporate_in_downdraft_forced,
                     epsilon_forced=state.output.epsilon_forced,
                     precipitation_ensemble=self.locals.precipitation_ensemble,
-                    plume_dependent_constants=self.plume_dependent_constants,
+                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
                 )
 
                 # large scale forcing
