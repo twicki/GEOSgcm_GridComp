@@ -625,7 +625,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
         else:
             plume_types = ["shallow", "deep", "mid"]
 
-        for plume in plume_types:
+        for plume, new_plume in zip(plume_types, range(3)):
             # setup constants for the current plume, reset necessary fields, prefill necessary fields
             # NOTE test GF2020_CumulusParameterization_Setup_{plume}:
             # NOTE      deep ✅
@@ -698,6 +698,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                 arbitrary_numerical_parameter=self.locals.arbitrary_numerical_parameter,
                 plume_dependent_constants=self.plume_dependent_constants,
                 plume=plume,
+                plume_idx=new_plume,
             )
 
             # TODO (TW): This unrolling is ugly and needs a rework
