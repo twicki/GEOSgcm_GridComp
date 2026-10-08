@@ -1883,7 +1883,8 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     add_buoyancy=self.locals.add_buoyancy,
                     cloud_liquid_after_rain_forced=state.output.cloud_liquid_after_rain_forced,
                     d_buoyancy_modified=self.locals.d_buoyancy_modified,
-                    plume_dependent_constants=self.plume_dependent_constants,
+                    # plume_dependent_constants=self.plume_dependent_constants,
+                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
                 )
 
                 # workfunctions for updraft
@@ -1951,6 +1952,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     precipitation_ensemble=self.locals.precipitation_ensemble,
                     xff_mid=self.locals.xff_mid,
                     plume_dependent_constants=self.plume_dependent_constants,
+                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
                 )
 
                 # Include kinetic energy dissipation converted to heating
@@ -2184,7 +2186,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     dcloudicedt=state.output.dcloudicedt,
                     dnliquiddt=state.output.dnliquiddt,
                     dnicedt=state.output.dnicedt,
-                    plume_dependent_constants=self.plume_dependent_constants,
+                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
                 )
 
                 # section for atmospheric composition
