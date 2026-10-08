@@ -1750,7 +1750,8 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     t_tendency_from_environmental_subsidence=self.locals.t_tendency_from_environmental_subsidence,
                     moist_static_energy_tendency_from_environmental_subsidence=self.locals.moist_static_energy_tendency_from_environmental_subsidence,
                     vapor_tendency_from_environmental_subsidence=self.locals.vapor_tendency_from_environmental_subsidence,
-                    plume_dependent_constants=self.plume_dependent_constants,
+                    # plume_dependent_constants=self.plume_dependent_constants,
+                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
                 )
 
                 # apply environmental subsidence on grid-scale ice and
