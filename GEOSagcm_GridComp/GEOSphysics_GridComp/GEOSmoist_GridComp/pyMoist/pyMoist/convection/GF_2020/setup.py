@@ -1,6 +1,18 @@
 from ndsl import NDSLRuntime, QuantityFactory, StencilFactory
 from ndsl.constants import I_DIM, J_DIM, K_DIM, K_INTERFACE_DIM
-from ndsl.dsl.gt4py import BACKWARD, FORWARD, PARALLEL, K, abs, computation, floor, interval, max, min, sqrt
+from ndsl.dsl.gt4py import (
+    BACKWARD,
+    FORWARD,
+    PARALLEL,
+    K,
+    abs,
+    computation,
+    floor,
+    interval,
+    max,
+    min,
+    sqrt,
+)
 from ndsl.dsl.typing import Float, FloatField, FloatFieldIJ, IntFieldIJ
 
 import pyMoist.constants as constants
@@ -13,11 +25,15 @@ from pyMoist.convection.GF_2020.cumulus_parameterization.field_types import (
     FloatFieldIJ_Plume,
     IntFieldIJ_Plume,
 )
-from pyMoist.convection.GF_2020.cumulus_parameterization.state import GF2020CumulusParameterizationState
+from pyMoist.convection.GF_2020.cumulus_parameterization.state import (
+    GF2020CumulusParameterizationState,
+)
 from pyMoist.convection.GF_2020.locals import GF2020Locals
 from pyMoist.convection.GF_2020.state import GF2020State
 from pyMoist.convection_tracers import ConvectionTracers
-from pyMoist.saturation_tables.saturation_specific_humidity_functions import saturation_specific_humidity
+from pyMoist.saturation_tables.saturation_specific_humidity_functions import (
+    saturation_specific_humidity,
+)
 from pyMoist.saturation_tables.tables.main import SaturationVaporPressureTable
 from pyMoist.saturation_tables.types import GlobalTable_saturation_tables
 
@@ -74,21 +90,40 @@ def compute_extra_inputs_from_state(
         convection_fraction (FloatFieldIJ)
         esx (GlobalTable_saturation_tables)
     """
-    from __externals__ import GF_MIN_AREA, LHYDROSTATIC, STOCH_BOT, STOCH_TOP, STOCHASTIC_CONVECTION, k_end
+    from __externals__ import (
+        GF_MIN_AREA,
+        LHYDROSTATIC,
+        STOCH_BOT,
+        STOCH_TOP,
+        STOCHASTIC_CONVECTION,
+        k_end,
+    )
 
     # compute derived states
     with computation(PARALLEL), interval(...):
-        edge_height_above_surface = geopotential_height_interface - geopotential_height_interface.at(K=k_end)
+        edge_height_above_surface = (
+            geopotential_height_interface - geopotential_height_interface.at(K=k_end)
+        )
 
     with computation(PARALLEL), interval(0, -1):
         p = 0.5 * (p_interface + p_interface[0, 0, 1])
         p_kappa = (p / constants.MAPL_P00) ** (constants.MAPL_KAPPA)
-        layer_height_above_surface = 0.5 * (edge_height_above_surface + edge_height_above_surface[0, 0, 1])
+        layer_height_above_surface = 0.5 * (
+            edge_height_above_surface + edge_height_above_surface[0, 0, 1]
+        )
         th = t / p_kappa
         mass = (p_interface[0, 0, 1] - p_interface) / constants.MAPL_GRAV
 
         if LHYDROSTATIC:
-            vertical_motion = -1 * omega / (constants.MAPL_GRAV * p / (constants.MAPL_RDRY * t * (1.0 + constants.MAPL_VIREPS * vapor)))
+            vertical_motion = (
+                -1
+                * omega
+                / (
+                    constants.MAPL_GRAV
+                    * p
+                    / (constants.MAPL_RDRY * t * (1.0 + constants.MAPL_VIREPS * vapor))
+                )
+            )
         else:
             vertical_motion = w
 
@@ -109,26 +144,35 @@ def compute_extra_inputs_from_state(
             seedini = 1000000 * (100 * t.at(K=k_end) - floor(100 * t.at(K=k_end)))
             seed_convection = sqrt(max(min(seedini / 1000000.0, 1.0), 0.0))
             # Create stochastic variability to GF sigma
-            seed_convection = sqrt(1.0 - (1.0 - seed_convection)) * (STOCH_TOP - STOCH_BOT) + STOCH_BOT
+            seed_convection = (
+                sqrt(1.0 - (1.0 - seed_convection)) * (STOCH_TOP - STOCH_BOT)
+                + STOCH_BOT
+            )
         else:
             seed_convection = 1.0
 
         # Modify area (m^2) here so GF scale dependence has a convection_fraction dependence
         if GF_MIN_AREA > 0:
             if area > GF_MIN_AREA:
-                modified_area = GF_MIN_AREA * convection_fraction + area * (1.0 - convection_fraction)
+                modified_area = GF_MIN_AREA * convection_fraction + area * (
+                    1.0 - convection_fraction
+                )
             else:
                 modified_area = area
         elif GF_MIN_AREA < 0:
             if area > abs(GF_MIN_AREA):
-                modified_area = area * convection_fraction + abs(GF_MIN_AREA) * (1.0 - convection_fraction)
+                modified_area = area * convection_fraction + abs(GF_MIN_AREA) * (
+                    1.0 - convection_fraction
+                )
             else:
                 modified_area = area
         else:
             modified_area = area
 
 
-def pass_back_to_model_state(local_seed_convection: FloatFieldIJ, model_state_seed_convection: FloatFieldIJ):
+def pass_back_to_model_state(
+    local_seed_convection: FloatFieldIJ, model_state_seed_convection: FloatFieldIJ
+):
     with computation(FORWARD), interval(0, 1):
         model_state_seed_convection = local_seed_convection
 
@@ -585,7 +629,11 @@ def set_2d_fields(
         evaporation_local = evaporation  # kg m-2 s-1
 
         # sensible–heat_flux comes in W m-2, below it is converted to K m s-1
-        sensible_heat_flux_local = sensible_heat_flux / (1004.0 * p_interface.at(K=k_end + 1) / (287.04 * t.at(K=k_end) * (1.0 + 0.608 * vapor.at(K=k_end))))  # K m s-1
+        sensible_heat_flux_local = sensible_heat_flux / (
+            1004.0
+            * p_interface.at(K=k_end + 1)
+            / (287.04 * t.at(K=k_end) * (1.0 + 0.608 * vapor.at(K=k_end)))
+        )  # K m s-1
 
         # topography height  (m)
         topography_height = geopotential_height_surface / constants.MAPL_GRAV
@@ -747,7 +795,9 @@ def choose_environment_and_flip_k_axis(
     # 1st setting: enviromental state is the one already modified by dyn + physics
     with computation(PARALLEL), interval(...):
         if GF_ENV_SETTING == 0:
-            dz = -(geopotential_height_interface[0, 0, 1] - geopotential_height_interface)
+            dz = -(
+                geopotential_height_interface[0, 0, 1] - geopotential_height_interface
+            )
             air_density = p / (287.04 * t * (1.0 + 0.608 * vapor))
             t_flipped = t.at(K=k_end - K)
             p_flipped = p.at(K=k_end - K)
@@ -756,8 +806,12 @@ def choose_environment_and_flip_k_axis(
             u_local = u.at(K=k_end - K)
             v_local = v.at(K=k_end - K)
             w_flipped = w.at(K=k_end - K)
-            layer_height_above_surface_flipped = layer_height_above_surface.at(K=k_end - K)
-            edge_height_above_surface_flipped = edge_height_above_surface.at(K=k_end - K)
+            layer_height_above_surface_flipped = layer_height_above_surface.at(
+                K=k_end - K
+            )
+            edge_height_above_surface_flipped = edge_height_above_surface.at(
+                K=k_end - K
+            )
             mass_flipped = mass.at(K=k_end - K)
             scalar_diffusivity_flipped = scalar_diffusivity.at(K=k_end - K)
 
@@ -783,25 +837,47 @@ def choose_environment_and_flip_k_axis(
     # "Q" just after dynamics is saved in the var named "QV_DYN_IN" in "GEOS_AgcmGridComp.F90".
     with computation(PARALLEL), interval(...):
         if GF_ENV_SETTING == 1:
-            mass_n = (p_interface_timestep_start[0, 0, 1] - p_interface_timestep_start) * (1.0 / constants.MAPL_GRAV)
-            p_n = 0.5 * (p_interface_timestep_start + p_interface_timestep_start[0, 0, 1])
-            p_kappa_interface_n = (p_interface_timestep_start / constants.MAPL_P00) ** (constants.MAPL_RGAS / constants.MAPL_CP)
+            mass_n = (
+                p_interface_timestep_start[0, 0, 1] - p_interface_timestep_start
+            ) * (1.0 / constants.MAPL_GRAV)
+            p_n = 0.5 * (
+                p_interface_timestep_start + p_interface_timestep_start[0, 0, 1]
+            )
+            p_kappa_interface_n = (p_interface_timestep_start / constants.MAPL_P00) ** (
+                constants.MAPL_RGAS / constants.MAPL_CP
+            )
             if K == k_end:
-                p_kappa_surface_n = (p_interface_timestep_start[0, 0, 1] / constants.MAPL_P00) ** (constants.MAPL_RGAS / constants.MAPL_CP)
-            p_kappa_n = (p_n / constants.MAPL_P00) ** (constants.MAPL_RGAS / constants.MAPL_CP)
-            edge_height_above_surface_n = (t_timestep_start / p_kappa_n) * (1.0 + constants.MAPL_VIREPS * vapor_timestep_start)
+                p_kappa_surface_n = (
+                    p_interface_timestep_start[0, 0, 1] / constants.MAPL_P00
+                ) ** (constants.MAPL_RGAS / constants.MAPL_CP)
+            p_kappa_n = (p_n / constants.MAPL_P00) ** (
+                constants.MAPL_RGAS / constants.MAPL_CP
+            )
+            edge_height_above_surface_n = (t_timestep_start / p_kappa_n) * (
+                1.0 + constants.MAPL_VIREPS * vapor_timestep_start
+            )
 
     with computation(BACKWARD), interval(...):
         if GF_ENV_SETTING == 1:
             if K == k_end:
-                layer_height_above_surface_n = 0 + (constants.MAPL_CP / constants.MAPL_GRAV) * (p_kappa_surface_n - p_kappa_n) * edge_height_above_surface_n
+                layer_height_above_surface_n = (
+                    0
+                    + (constants.MAPL_CP / constants.MAPL_GRAV)
+                    * (p_kappa_surface_n - p_kappa_n)
+                    * edge_height_above_surface_n
+                )
             else:
                 layer_height_above_surface_n = (
                     edge_height_above_surface_n[0, 0, 1]
-                    + (constants.MAPL_CP / constants.MAPL_GRAV) * (p_kappa_interface_n[0, 0, 1] - p_kappa_n) * edge_height_above_surface_n
+                    + (constants.MAPL_CP / constants.MAPL_GRAV)
+                    * (p_kappa_interface_n[0, 0, 1] - p_kappa_n)
+                    * edge_height_above_surface_n
                 )
             edge_height_above_surface_n = (
-                layer_height_above_surface_n + (constants.MAPL_CP / constants.MAPL_GRAV) * (p_kappa_n - p_kappa_interface_n) * edge_height_above_surface_n
+                layer_height_above_surface_n
+                + (constants.MAPL_CP / constants.MAPL_GRAV)
+                * (p_kappa_n - p_kappa_interface_n)
+                * edge_height_above_surface_n
             )
 
     with computation(PARALLEL), interval(...):
@@ -809,8 +885,12 @@ def choose_environment_and_flip_k_axis(
             if K == k_end:
                 dz = -(0 - edge_height_above_surface_n)
             else:
-                dz = -(edge_height_above_surface_n[0, 0, 1] - edge_height_above_surface_n)
-            air_density = p_n / (287.04 * t_timestep_start * (1.0 + 0.608 * vapor_timestep_start))
+                dz = -(
+                    edge_height_above_surface_n[0, 0, 1] - edge_height_above_surface_n
+                )
+            air_density = p_n / (
+                287.04 * t_timestep_start * (1.0 + 0.608 * vapor_timestep_start)
+            )
             t_flipped = t_timestep_start.at(K=k_end - K)
             p_flipped = p_n.at(K=k_end - K)
             vapor_flipped = vapor_timestep_start.at(K=k_end - K)
@@ -818,16 +898,24 @@ def choose_environment_and_flip_k_axis(
             u_flipped = u_timestep_start.at(K=k_end - K)
             v_flipped = v_timestep_start.at(K=k_end - K)
             w_flipped = w.at(K=k_end - K)
-            layer_height_above_surface_flipped = layer_height_above_surface_n.at(K=k_end - K)
+            layer_height_above_surface_flipped = layer_height_above_surface_n.at(
+                K=k_end - K
+            )
             if K == 0:
                 edge_height_above_surface_flipped = 0
             else:
-                edge_height_above_surface_flipped = edge_height_above_surface_n.at(K=k_end - K + 1)
+                edge_height_above_surface_flipped = edge_height_above_surface_n.at(
+                    K=k_end - K + 1
+                )
             mass_flipped = mass_n.at(K=k_end - K)
             scalar_diffusivity_flipped = scalar_diffusivity.at(K=k_end - K)
 
             # Grid and sub-grid scale forcings for convection
-            grid_scale_forcing_t = dtdt_from_dynamics.at(K=k_end - K) + dtdt_shortwave.at(K=k_end - K) + dtdt_longwave.at(K=k_end - K)
+            grid_scale_forcing_t = (
+                dtdt_from_dynamics.at(K=k_end - K)
+                + dtdt_shortwave.at(K=k_end - K)
+                + dtdt_longwave.at(K=k_end - K)
+            )
             grid_scale_forcing_vapor = dvapordt_from_dynamics.at(K=k_end - K)
             subgrid_scale_forcing_t = dtdt_pbl.at(K=k_end - K)
             subgrid_scale_forcing_vapor = dspecific_humiditydt_pbl.at(K=k_end - K)
@@ -848,7 +936,11 @@ def choose_environment_and_flip_k_axis(
 
         if ENTRVERSION == 0:
             # eq 6 of https://doi.org/10.1029/2021JD034881
-            lateral_entrainment_rate_flipped = 0.71 * max(0.5, w.at(K=k_end - K)) ** (-1.17) * max(0.1, buoyancy.at(K=k_end - K)) ** (-0.36)
+            lateral_entrainment_rate_flipped = (
+                0.71
+                * max(0.5, w.at(K=k_end - K)) ** (-1.17)
+                * max(0.1, buoyancy.at(K=k_end - K)) ** (-0.36)
+            )
         else:
             lateral_entrainment_rate_flipped = 1.0
 
@@ -864,7 +956,9 @@ def choose_environment_and_flip_k_axis(
     with computation(FORWARD), interval(0, 1):
         # saturation column_water_vapor
         if CONVECTION_TRACER == 1:
-            saturation_water_vapor = total_precipitable_water_initial / (1.0e-6 + saturation_total_precipitable_water_initial)
+            saturation_water_vapor = total_precipitable_water_initial / (
+                1.0e-6 + saturation_total_precipitable_water_initial
+            )
             saturation_water_vapor = min(1.0, max(0.0, saturation_water_vapor))
 
 
@@ -1067,7 +1161,13 @@ def prepare_cumulus_paramaterization_state(
         t_excess (FloatFieldIJ)
         vapor_excess (FloatFieldIJ)
     """
-    from __externals__ import APPLY_SUBSIDENCE_MICROPHYSICS, AUTOCONV, DT_MOIST, USE_TRACER_TRANSPORT, k_end
+    from __externals__ import (
+        APPLY_SUBSIDENCE_MICROPHYSICS,
+        AUTOCONV,
+        DT_MOIST,
+        USE_TRACER_TRANSPORT,
+        k_end,
+    )
 
     with computation(FORWARD), interval(0, 1):
         if AUTOCONV == 2:
@@ -1085,7 +1185,9 @@ def prepare_cumulus_paramaterization_state(
 
     with computation(PARALLEL), interval(0, -1):
         # heights, current pressure, temperature and water vapor mixing ratio
-        geopotential_height_forced = layer_height_above_surface_flipped * rtgt + topography_height
+        geopotential_height_forced = (
+            layer_height_above_surface_flipped * rtgt + topography_height
+        )
         p_forced = p_flipped * 1.0e-2  # mbar
         t_old = t_flipped
         vapor_old = vapor_flipped  # at beginning of the timestep
@@ -1121,11 +1223,16 @@ def prepare_cumulus_paramaterization_state(
         if USE_TRACER_TRANSPORT == 1:
             tracer = 0
             while tracer < constants.NUMBER_OF_TRACERS:
-                chemistry_tracers[0, 0, 0][tracer] = max(convection_tracers.at(K=k_end - K, ddim=[tracer]), constants.FLOAT_TINY)
+                chemistry_tracers[0, 0, 0][tracer] = max(
+                    convection_tracers.at(K=k_end - K, ddim=[tracer]),
+                    constants.FLOAT_TINY,
+                )
                 tracer += 1
 
     with computation(FORWARD), interval(0, 1):
-        pbl_internal: FloatFieldIJ = geopotential_height_forced.at(K=pbl_level) - topography_height
+        pbl_internal: FloatFieldIJ = (
+            geopotential_height_forced.at(K=pbl_level) - topography_height
+        )
 
     # NOTE variables in this section have unintelligible names
     # could not desipher during Fortran --> Python port, so Fortran names remain
@@ -1137,8 +1244,12 @@ def prepare_cumulus_paramaterization_state(
         zrho = paph / (287.04 * (t_old.at(K=0) * (1.0 + 0.608 * vapor_old.at(K=0))))
 
         # sensible and latent sfc fluxes for the heat-engine closure
-        sensible_heat_flux = zrho * cumulus_parameterization_constants.CP * sensible_heat_flux_local  # W/m^2
-        latent_heat_flux = zrho * cumulus_parameterization_constants.XLV * evaporation_local  # W/m^2
+        sensible_heat_flux = (
+            zrho * cumulus_parameterization_constants.CP * sensible_heat_flux_local
+        )  # W/m^2
+        latent_heat_flux = (
+            zrho * cumulus_parameterization_constants.XLV * evaporation_local
+        )  # W/m^2
 
         # local le and h fluxes for W*
         pahfs = -sensible_heat_flux_local * zrho * 1004.64  # W/m^2
@@ -1150,21 +1261,31 @@ def prepare_cumulus_paramaterization_state(
         # depth of 1st model layer
         # geopotential_height_forced.at(K=0) - topography_height is ~ 1/2 of the depth
         # of 1st model layer, so multiply by 2
-        pgeoh = 2.0 * (geopotential_height_forced.at(K=0) - topography_height) * constants.MAPL_GRAV  # m+2 s-2
+        pgeoh = (
+            2.0
+            * (geopotential_height_forced.at(K=0) - topography_height)
+            * constants.MAPL_GRAV
+        )  # m+2 s-2
 
         # convective-scale velocity w*
         # in the future, change 0.001 by ustar^3
-        convective_scale_velocity = max(0.0, 0.001 - 1.5 * 0.41 * zkhvfl * pgeoh / pten)  # m+3 s-3
+        convective_scale_velocity = max(
+            0.0, 0.001 - 1.5 * 0.41 * zkhvfl * pgeoh / pten
+        )  # m+3 s-3
 
         if convective_scale_velocity > constants.FLOAT_TINY:
             # convective-scale velocity w*
             convective_scale_velocity = 1.2 * convective_scale_velocity**0.3333
 
             # temperature excess
-            t_excess = max(0.0, -1.5 * pahfs / (zrho * convective_scale_velocity * 1004.64))  # K
+            t_excess = max(
+                0.0, -1.5 * pahfs / (zrho * convective_scale_velocity * 1004.64)
+            )  # K
 
             # moisture excess
-            vapor_excess = max(0.0, -1.5 * pqhfl / (zrho * convective_scale_velocity))  # kg kg-1
+            vapor_excess = max(
+                0.0, -1.5 * pqhfl / (zrho * convective_scale_velocity)
+            )  # kg kg-1
 
         # convective_scale_velocity for shallow convection closure (Grant 2001)
 
@@ -1451,13 +1572,17 @@ class GF2020Setup(NDSLRuntime):
         )
 
         # workaround because max of full field cannot be determined inside a stencil
-        t_2m_max = Float(state.t_2m.field.max().item())
+        # t_2m_max = Float(state.t_2m.field.max().item())
+        t_2m_max = Float(0)
 
-        # # if surface temperature is not yet set in single column mode, stop the entire convection scheme
-        if self.stencil_factory.grid_indexing.get_shape([I_DIM, J_DIM]) == (1, 1) and t_2m_max < 1.0e-6:
-            # NOTE this value goes into scm_stop - needs to be made a part of the LocalState, but currently
-            # LocalStates cannot support scalars
-            return True
+        # # # if surface temperature is not yet set in single column mode, stop the entire convection scheme
+        # if (
+        #     self.stencil_factory.grid_indexing.get_shape([I_DIM, J_DIM]) == (1, 1)
+        #     and t_2m_max < 1.0e-6
+        # ):
+        #     # NOTE this value goes into scm_stop - needs to be made a part of the LocalState, but currently
+        #     # LocalStates cannot support scalars
+        #     return True
 
         self._set_2d_fields(
             aot500=locals.aot500,
@@ -1546,8 +1671,8 @@ class GF2020Setup(NDSLRuntime):
             saturation_water_vapor=locals.saturation_water_vapor,
         )
 
-        if self.config.ADV_TRIGGER == 2:
-            raise NotImplementedError("option not implemented, should have been caught at initialization")
+        # if self.config.ADV_TRIGGER == 2:
+        #     raise NotImplementedError("option not implemented, should have been caught at initialization")
 
         self._copy_into_cumulus_parameterization_state(
             grid_length_local=locals.grid_length,
@@ -1640,4 +1765,4 @@ class GF2020Setup(NDSLRuntime):
 
         # NOTE this value goes into scm_stop - needs to be made a part of the LocalState, but currently
         # LocalStates cannot support scalars
-        return False
+        # return False

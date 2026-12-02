@@ -1,3 +1,4 @@
+from ndsl.dsl.typing import Int
 from ndsl import NDSLRuntime, QuantityFactory, StencilFactory, ndsl_log
 from ndsl.constants import I_DIM, J_DIM, K_DIM
 
@@ -626,6 +627,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
             plume_types = ["shallow", "deep", "mid"]
 
         for plume, new_plume in zip(plume_types, range(3)):
+            # for plume in range(3):
             # setup constants for the current plume, reset necessary fields, prefill necessary fields
             # NOTE test GF2020_CumulusParameterization_Setup_{plume}:
             # NOTE      deep ✅
@@ -702,7 +704,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
             )
 
             # TODO (TW): This unrolling is ugly and needs a rework
-            if self.plume_dependent_constants.PLUME_INDEX == 0:
+            if new_plume == 0:
                 constants_enable_plume = self.shallow.ENABLE_PLUME
                 constants_max_updraft_origin_height = (
                     self.shallow.MAX_UPDRAFT_ORIGIN_HEIGHT
@@ -726,7 +728,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                 constants_CLOUD_BASE_MASS_FLUX_FACTOR = (
                     self.shallow.CLOUD_BASE_MASS_FLUX_FACTOR
                 )
-            elif self.plume_dependent_constants.PLUME_INDEX == 1:
+            elif new_plume == 1:
                 constants_enable_plume = self.mid.ENABLE_PLUME
                 constants_max_updraft_origin_height = self.mid.MAX_UPDRAFT_ORIGIN_HEIGHT
                 constants_detrainment_critical_depth = (
@@ -789,7 +791,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     saturation_mixing_ratio=self.locals.environment_saturation_mixing_ratio,
                     geopotential_height=self.locals.geopotential_height,
                     error_code=state.output.error_code,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
                 # NOTE test GF2020_CumulusParameterization_EnvironmentConditions_2_{plume}:
                 # NOTE      deep ✅
@@ -806,7 +808,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     saturation_mixing_ratio=self.locals.environment_saturation_mixing_ratio_forced,
                     geopotential_height=state.input_output.geopotential_height_forced,
                     error_code=state.output.error_code,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=new_plume,
                 )
 
                 # environmental values on cloud levels
@@ -838,7 +840,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     environment_saturation_moist_static_energy_cloud_levels=self.locals.environment_saturation_moist_static_energy_cloud_levels,
                     gamma_cloud_levels=self.locals.gamma_cloud_levels,
                     error_code=state.output.error_code,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
                 # NOTE test GF2020_CumulusParameterization_EnvironmentCloudLevels_2_{plume}:
                 # NOTE      deep ✅
@@ -848,7 +850,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     p=state.input_output.p_forced,
                     p_surface=state.input_output.p_surface,
                     p_cloud_levels=state.output.p_cloud_levels_forced[
-                        :, :, :, self.plume_dependent_constants.PLUME_INDEX
+                        :, :, :, new_plume
                     ],
                     topography_height_no_negative=state.input_output.topography_height_no_negative,
                     geopotential_height=state.input_output.geopotential_height_forced,
@@ -870,7 +872,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     environment_saturation_moist_static_energy_cloud_levels=self.locals.environment_saturation_moist_static_energy_cloud_levels_forced,
                     gamma_cloud_levels=self.locals.gamma_cloud_levels_forced,
                     error_code=state.output.error_code,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # get air density at full layer (model levels) by hydrostatic balance (kg/m3)
@@ -883,7 +885,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     geopotential_height=self.locals.geopotential_height_cloud_levels_forced,
                     error_code=state.output.error_code,
                     air_density=self.locals.hydrostatic_air_density,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # partition between liq/ice cloud contents
@@ -901,7 +903,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     error_code=state.output.error_code,
                     melting_layer=self.locals.melting_layer,
                     part_liquid_ice=self.locals.partition_liquid_ice,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 self._find_maximum_updraft_origin_level(
@@ -910,7 +912,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     error_code=state.output.error_code,
                     maximum_updraft_origin_level=self.locals.maximum_updraft_origin_level,
                     MAX_UPDRAFT_ORIGIN_HEIGHT=constants_max_updraft_origin_height,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 self._find_detrainment_start_level(
@@ -919,7 +921,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     error_code=state.output.error_code,
                     detrainment_start_level=self.locals.detrainment_start_level,
                     DETRAINMENT_CRITICAL_DEPTH=constants_detrainment_critical_depth,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # determine level with highest moist static energy content (k_max_mse)
@@ -932,7 +934,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     error_code=state.output.error_code,
                     maximum_updraft_origin_level=self.locals.maximum_updraft_origin_level,
                     updraft_origin_level=state.output.updraft_origin_level,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # # get the pickup of ensemble ave prec, following Neelin et al 2009.
@@ -967,7 +969,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     lcl_level=state.output.lcl_level,
                     error_code=state.output.error_code,
                     AVERAGE_LAYER_DEPTH=constants_average_layer_depth,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # determine the moist static energy of air parcels at source level
@@ -989,7 +991,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     moist_static_energy_origin_level=self.locals.moist_static_energy_origin_level,
                     moist_static_energy_origin_level_forced=self.locals.moist_static_energy_origin_level_forced,
                     AVERAGE_LAYER_DEPTH=constants_average_layer_depth,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # determine the vertical entrainment/detrainment rates
@@ -1004,7 +1006,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     error_code=state.output.error_code,
                     entrainment_rate=state.output.entrainment_rate,
                     detrainment_function_updraft=self.locals.detrainment_function_updraft,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # determine level of convective cloud base
@@ -1015,7 +1017,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                 self._set_start_level(
                     lcl_level=state.output.lcl_level,
                     start_level=self.locals.start_level,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 self._get_convective_cloud_base_level(
@@ -1047,7 +1049,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     p_forced=state.input_output.p_forced,
                     cloud_top_level=state.output.cloud_top_level,
                     AVERAGE_LAYER_DEPTH=constants_average_layer_depth,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # define entrainment/detrainment profiles for downdrafts
@@ -1082,7 +1084,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     moist_static_energy_origin_level=self.locals.moist_static_energy_origin_level,
                     moist_static_energy_origin_level_forced=self.locals.moist_static_energy_origin_level_forced,
                     AVERAGE_LAYER_DEPTH=constants_average_layer_depth,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # increase detrainment in stable layers
@@ -1093,12 +1095,10 @@ class GF2020CumulusParameterization(NDSLRuntime):
                 self._generic_find_level(
                     array=self.locals.environment_saturation_moist_static_energy_cloud_levels_forced,
                     start_index=state.output.updraft_lfc_level,
-                    end_index=state.output.kstabm[
-                        :, :, self.plume_dependent_constants.PLUME_INDEX
-                    ],
+                    end_index=state.output.kstabm[:, :, new_plume],
                     out_index=state.output.kstabi,
                     error_code=state.output.error_code,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # use cloud for plumes
@@ -1116,7 +1116,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     cloud_moist_static_energy_forced_transported=self.locals.cloud_moist_static_energy_forced_transported,
                     error_code=state.output.error_code,
                     cloud_top_level=state.output.cloud_top_level,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 self._cloud_top_checks(
@@ -1127,7 +1127,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     last_error_code=state.input.last_error_code,
                     updraft_lfc_level=state.output.updraft_lfc_level,
                     MINIMUM_DEPTH=constants_minimum_depth,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # determine the normalized mass flux profile for updraft
@@ -1150,7 +1150,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     normalized_massflux_updraft_modified=self.locals.normalized_massflux_updraft_modified,
                     random_number=self.locals.random_number,
                     # plume_dependent_constants=self.plume_dependent_constants,
-                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
+                    plume_idx=Int(new_plume),
                 )
 
                 # calculate mass entrainment and detrainment
@@ -1176,7 +1176,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     mass_entrainment_u_updraft=self.locals.mass_entrainment_u_updraft,
                     mass_detrainment_u_updraft=self.locals.mass_detrainment_u_updraft,
                     LAMBDA_DEEP=constants_lambda_deep,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 self._compute_uc_vc(
@@ -1194,7 +1194,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     updraft_origin_level=state.output.updraft_origin_level,
                     ocean_fraction=state.input.ocean_fraction,
                     AVERAGE_LAYER_DEPTH=constants_average_layer_depth,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # 1st guess for moist static energy
@@ -1216,7 +1216,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     vapor_excess=self.locals.vapor_excess,
                     t_excess=self.locals.t_excess,
                     add_buoyancy=self.locals.add_buoyancy,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # Get buoyancy of updrafts
@@ -1233,7 +1233,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     environment_saturation_moist_static_energy=self.locals.environment_saturation_moist_static_energy_cloud_levels_forced,
                     d_buoyancy=self.locals.d_buoyancy_forced,
                     error_code=state.output.error_code,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # calculate moisture properties of updraft
@@ -1276,7 +1276,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     vertical_velocity_3d=self.locals.vertical_velocity_3d,
                     C0=constants_c0,
                     AVERAGE_LAYER_DEPTH=constants_average_layer_depth,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # get melting profile
@@ -1286,7 +1286,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                 # NOTE      shallow ✅
                 self._melting_profile(
                     error_code=state.output.error_code,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                     melting_layer=self.locals.melting_layer,
                     partition_liquid_ice=self.locals.partition_liquid_ice,
                     p_cloud_levels_forced=state.output.p_cloud_levels_forced,
@@ -1331,7 +1331,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     vapor_excess=self.locals.vapor_excess,
                     t_excess=self.locals.t_excess,
                     add_buoyancy=self.locals.add_buoyancy,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # Get buoyancy of updrafts
@@ -1348,7 +1348,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     environment_saturation_moist_static_energy=self.locals.environment_saturation_moist_static_energy_cloud_levels,
                     d_buoyancy=self.locals.d_buoyancy,
                     error_code=state.output.error_code,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # NOTE test GF2020_CumulusParameterization_GetBuoyancy_3_{plume}:
@@ -1364,7 +1364,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     environment_saturation_moist_static_energy=self.locals.environment_saturation_moist_static_energy_cloud_levels_forced,
                     d_buoyancy=self.locals.d_buoyancy_forced,
                     error_code=state.output.error_code,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 if not FIRST_GUESS_W:
@@ -1380,7 +1380,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                         geopotential_height_cloud_levels_forced=self.locals.geopotential_height_cloud_levels_forced,
                         cloud_total_water_after_entrainment_forced=self.locals.cloud_total_water_after_entrainment_forced,
                         t_cloud_levels_forced=self.locals.t_cloud_levels_forced,
-                        plume=self.plume_dependent_constants.PLUME_INDEX,
+                        plume=Int(new_plume),
                     )
 
                     # vertical velocity
@@ -1403,7 +1403,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                         updraft_lfc_level=state.output.updraft_lfc_level,
                         cloud_top_level=state.output.cloud_top_level,
                         error_code=state.output.error_code,
-                        plume=self.plume_dependent_constants.PLUME_INDEX,
+                        plume=Int(new_plume),
                     )
 
                 # downdraft origin level
@@ -1422,8 +1422,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     updraft_lfc_level=state.output.updraft_lfc_level,
                     detrainment_start_level=self.locals.detrainment_start_level,
                     melting_layer=self.locals.melting_layer,
-                    plume_dependent_constants=self.plume_dependent_constants,
-                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
+                    plume_idx=Int(new_plume),
                 )
 
                 # downdraft normalized mass flux
@@ -1447,7 +1446,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     random_number=self.locals.random_number,
                     DOWNDRAFT_MAX_HEIGHT_LAND=constants_downdraft_max_height_land,
                     DOWNDRAFT_MAX_HEIGHT_OCEAN=constants_downdraft_max_height_ocean,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # lateral mass fluxes associated with downdrafts
@@ -1471,7 +1470,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     mass_entrainment_u_downdraft=self.locals.mass_entrainment_u_downdraft,
                     mass_detrainment_u_downdraft=self.locals.mass_detrainment_u_downdraft,
                     LAMBDA_DOWN=constants_lambda_down,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # downdraft moist static energy + moisture budget
@@ -1501,7 +1500,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     mass_detrainment_downdraft_forced=state.output.mass_detrainment_downdraft_forced,
                     mass_entrainment_u_downdraft=self.locals.mass_entrainment_u_downdraft,
                     mass_detrainment_u_downdraft=self.locals.mass_detrainment_u_downdraft,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # calculate moisture properties of downdraft
@@ -1533,7 +1532,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     total_normalized_integrated_condensate_forced=state.output.total_normalized_integrated_condensate_forced,
                     total_normalized_integrated_evaporate_forced=self.locals.total_normalized_integrated_evaporate_forced,
                     buoyancy=self.locals.buoyancy,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # calculate workfunctions for updrafts
@@ -1558,8 +1557,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     t_cloud_levels_forced=self.locals.t_cloud_levels_forced,
                     cloud_workfunction_0=self.locals.cloud_workfunction_0,
                     cloud_workfunction_1=self.locals.cloud_workfunction_1,
-                    # plume_dependent_constants=self.plume_dependent_constants,
-                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
+                    plume_idx=Int(new_plume),
                 )
 
                 # calculate CIN for updrafts
@@ -1584,8 +1582,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     t_cloud_levels_forced=self.locals.t_cloud_levels_forced,
                     cin_0=self.locals.cin_0,
                     cin_1=self.locals.cin_1,
-                    # plume_dependent_constants=self.plume_dependent_constants,
-                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
+                    plume_idx=Int(new_plume),
                 )
 
                 # trigger function: KE+CIN < 0 --> no convection
@@ -1597,7 +1594,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     error_code=state.output.error_code,
                     convective_scale_velocity=state.input_output.convective_scale_velocity,
                     cin_0=self.locals.cin_0,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # calculate downdraft air temperature for vertical velocities
@@ -1612,7 +1609,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     geopotential_height_cloud_levels_forced=self.locals.geopotential_height_cloud_levels_forced,
                     cloud_total_water_after_entrainment_downdraft_forced=self.locals.cloud_total_water_after_entrainment_downdraft_forced,
                     t_cloud_levels_forced=self.locals.t_cloud_levels_forced,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # diurnal cycle section
@@ -1643,14 +1640,14 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     pbl_time_scale_from_state=state.output.pbl_time_scale,
                     cloud_work_function_1_pbl=self.locals.cloud_workfunction_1_pbl,
                     cloud_work_function_1_fa=self.locals.cloud_workfunction_1_fa,
-                    plume_index=self.plume_dependent_constants.PLUME_INDEX,
+                    plume_index=Int(new_plume),
                 )
 
                 # Trigger function based on Xie et al 2019
                 # NOTE not implemented, does not run with test config
-                self._Xie_trigger_function(
-                    plume_dependent_constants=self.plume_dependent_constants
-                )
+                # self._Xie_trigger_function(
+                #     plume_dependent_constants=self.plume_dependent_constants
+                # )
 
                 # determine downdraft strength in terms of windshear
                 # NOTE test GF2020_CumulusParameterization_DowndraftWindShear_{plume}:
@@ -1676,7 +1673,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     epsilon_max=self.locals.epsilon_max,
                     epsilon_computed=self.locals.epsilon_computed,
                     epsilon_forced=state.output.epsilon_forced,
-                    plume_dependent_constants=self.plume_dependent_constants,
+                    plume_idx=Int(new_plume),
                 )
 
                 # get the environmental mass flux
@@ -1690,7 +1687,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     normalized_massflux_updraft_forced=state.output.normalized_massflux_updraft_forced,
                     normalized_massflux_downdraft_forced=state.output.normalized_massflux_downdraft_forced,
                     environment_massflux=self.locals.environment_massflux,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # check mass conservation
@@ -1751,7 +1748,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     moist_static_energy_tendency_from_environmental_subsidence=self.locals.moist_static_energy_tendency_from_environmental_subsidence,
                     vapor_tendency_from_environmental_subsidence=self.locals.vapor_tendency_from_environmental_subsidence,
                     # plume_dependent_constants=self.plume_dependent_constants,
-                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
+                    plume_idx=Int(new_plume),
                 )
 
                 # apply environmental subsidence on grid-scale ice and
@@ -1773,7 +1770,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     del_cloud_liquid_cloud_ensemble=self.locals.del_cloud_liquid_cloud_ensemble,
                     del_u_cloud_ensemble=self.locals.del_u_cloud_ensemble,
                     del_v_cloud_ensemble=self.locals.del_v_cloud_ensemble,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # using smoothed tendencies, calculate changed environmental profiles
@@ -1807,7 +1804,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     t_tendency_from_environmental_subsidence=self.locals.t_tendency_from_environmental_subsidence,
                     arbitrary_numerical_parameter=self.locals.arbitrary_numerical_parameter,
                     AVERAGE_LAYER_DEPTH=constants_average_layer_depth,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # calculate moist static energy, heights, environmental saturation mixing ratio
@@ -1826,7 +1823,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     saturation_mixing_ratio=self.locals.environment_saturation_mixing_ratio_modified,
                     geopotential_height=self.locals.geopotential_height_modified,
                     error_code=state.output.error_code,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # environmental values on cloud levels
@@ -1838,7 +1835,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     p=state.input_output.p_forced,
                     p_surface=state.input_output.p_surface,
                     p_cloud_levels=state.output.p_cloud_levels_forced[
-                        :, :, :, self.plume_dependent_constants.PLUME_INDEX
+                        :, :, :, new_plume
                     ],
                     topography_height_no_negative=state.input_output.topography_height_no_negative,
                     geopotential_height=self.locals.geopotential_height_modified,
@@ -1860,7 +1857,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     environment_saturation_moist_static_energy_cloud_levels=self.locals.environment_saturation_moist_static_energy_cloud_levels_modified,
                     gamma_cloud_levels=self.locals.gamma_cloud_levels,
                     error_code=state.output.error_code,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # static control
@@ -1889,7 +1886,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     cloud_liquid_after_rain_forced=state.output.cloud_liquid_after_rain_forced,
                     d_buoyancy_modified=self.locals.d_buoyancy_modified,
                     # plume_dependent_constants=self.plume_dependent_constants,
-                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
+                    plume_idx=Int(new_plume),
                 )
 
                 # workfunctions for updraft
@@ -1912,7 +1909,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     evaporate_in_downdraft_forced=state.output.evaporate_in_downdraft_forced,
                     epsilon_forced=state.output.epsilon_forced,
                     precipitation_ensemble=self.locals.precipitation_ensemble,
-                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
+                    plume_idx=Int(new_plume),
                 )
 
                 # large scale forcing
@@ -1957,7 +1954,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     precipitation_ensemble=self.locals.precipitation_ensemble,
                     xff_mid=self.locals.xff_mid,
                     plume_dependent_constants=self.plume_dependent_constants,
-                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
+                    plume_idx=Int(new_plume),
                 )
 
                 # Include kinetic energy dissipation converted to heating
@@ -1974,7 +1971,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     del_u_cloud_ensemble=self.locals.del_u_cloud_ensemble,
                     del_v_cloud_ensemble=self.locals.del_v_cloud_ensemble,
                     del_t_cloud_ensemble=self.locals.del_t_cloud_ensemble,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # feedback
@@ -2025,7 +2022,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     xff_mid=self.locals.xff_mid,
                     CLOSURE_CHOICE=constants_CLOSURE_CHOICE,
                     CLOUD_BASE_MASS_FLUX_FACTOR=constants_CLOUD_BASE_MASS_FLUX_FACTOR,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # net precipitation flux (after downdraft evaporation)
@@ -2042,7 +2039,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     evaporate_in_downdraft_forced=state.output.evaporate_in_downdraft_forced,
                     precipitation_flux=self.locals.precipitation_flux,
                     evaporation_flux=self.locals.evaporation_flux,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # rainfall evap below cloud base
@@ -2071,7 +2068,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     dtdt=state.output.dtdt,
                     dvapordt=state.output.dvapordt,
                     dbuoyancydt=state.output.dbuoyancydt,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # includes effects of the remained cloud dissipation into the enviroment
@@ -2097,7 +2094,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     dtdt=state.output.dtdt,
                     dvapordt=state.output.dvapordt,
                     dcloudicedt=state.output.dcloudicedt,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # total (deep+mid) evaporation flux for output (units kg/kg/s)
@@ -2107,7 +2104,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                 # NOTE      shallow ✅
                 self._total_evaporation_flux(
                     error_code=state.output.error_code,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                     cloud_top_level=state.output.cloud_top_level,
                     p_cloud_levels_forced=state.output.p_cloud_levels_forced,
                     evaporation_flux=self.locals.evaporation_flux,
@@ -2128,7 +2125,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     cloud_top_level=state.output.cloud_top_level,
                     precipitation_flux=self.locals.precipitation_flux,
                     convective_precip_flux=state.output.convective_precip_flux,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # for tracer convective transport / outputs
@@ -2141,7 +2138,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     updraft_column_temperature_forced=self.locals.updraft_column_temperature_forced,
                     t_cloud_levels=self.locals.t_cloud_levels,
                     t_updraft=state.output.t_updraft,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # convert mass fluxes, etc...
@@ -2166,7 +2163,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     vapor_tendency_from_environmental_subsidence=self.locals.vapor_tendency_from_environmental_subsidence,
                     moist_static_energy_tendency_from_environmental_subsidence=self.locals.moist_static_energy_tendency_from_environmental_subsidence,
                     t_tendency_from_environmental_subsidence=self.locals.t_tendency_from_environmental_subsidence,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # outputs a model sounding for the stand-alone code (part 2)
@@ -2191,7 +2188,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     dcloudicedt=state.output.dcloudicedt,
                     dnliquiddt=state.output.dnliquiddt,
                     dnicedt=state.output.dnicedt,
-                    plume_idx=self.plume_dependent_constants.PLUME_INDEX,
+                    plume_idx=Int(new_plume),
                 )
 
                 # section for atmospheric composition
@@ -2230,7 +2227,7 @@ class GF2020CumulusParameterization(NDSLRuntime):
                     chemistry_tracers_total_pw_updraft=self.locals.chemistry_tracers_total_pw_updraft,
                     chemistry_tracers_total_pw_downdraft=self.locals.chemistry_tracers_total_pw_downdraft,
                     convection_tracers=convection_tracers,
-                    plume=self.plume_dependent_constants.PLUME_INDEX,
+                    plume=Int(new_plume),
                 )
 
                 # begin: for GATE soundings

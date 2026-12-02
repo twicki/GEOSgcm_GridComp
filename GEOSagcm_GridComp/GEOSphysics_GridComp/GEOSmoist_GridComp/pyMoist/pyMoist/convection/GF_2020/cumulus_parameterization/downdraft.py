@@ -1236,7 +1236,6 @@ class DowndraftOriginLevel(NDSLRuntime):
         updraft_lfc_level: Quantity,
         detrainment_start_level: Quantity,
         melting_layer: Quantity,
-        plume_dependent_constants: GF2020PlumeDependentConstants,
         plume_idx: int,
     ):
         if plume_idx == 0:
@@ -1351,7 +1350,8 @@ class DowndraftWindShear(NDSLRuntime):
         epsilon_max: Quantity,
         epsilon_computed: Quantity,
         epsilon_forced: Quantity,
-        plume_dependent_constants: GF2020PlumeDependentConstants,
+        # plume_dependent_constants: GF2020PlumeDependentConstants,
+        plume_idx: int,
     ):
         self._downdraft_windshear(
             error_code=error_code,
@@ -1370,7 +1370,7 @@ class DowndraftWindShear(NDSLRuntime):
             epsilon_min=epsilon_min,
             epsilon_max=epsilon_max,
             epsilon_computed=epsilon_computed,
-            plume=plume_dependent_constants.PLUME_INDEX,
+            plume=plume_idx,
         )
 
         self._update_epsilon_forced(
@@ -1379,5 +1379,5 @@ class DowndraftWindShear(NDSLRuntime):
             epsilon_computed=epsilon_computed,
             epsilon=epsilon,
             epsilon_forced=epsilon_forced,
-            plume=plume_dependent_constants.PLUME_INDEX,
+            plume=plume_idx,
         )
